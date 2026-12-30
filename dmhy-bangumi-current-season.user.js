@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         动漫花园新番索引更新脚本（自托管复刻版）
 // @namespace    https://github.com/fuchaohan/dmhy-bangumi-current-season
-// @version      0.6.0
+// @version      0.6.1
 // @description  update data of new season bangumi on dmhy (self-hosted replica)
 // @description:zh-CN 更新动漫花园新番列表及搜索关键词（数据改由 jsDelivr 从本仓库分发）
 // @author       Masaiki (original), fuchaohan (replica)
@@ -57,12 +57,19 @@
                 callback(url);
             };
             script.onerror = function () { next(); };
-            script.src = url;
+            // 只在请求时加版本号，避免把缓存参数写入季度选择记录。
+            const request = new URL(url);
+            if (/\/(history-list|bangumi-data)\.js$/.test(request.pathname)) {
+                request.searchParams.set('v', refreshKey);
+            }
+            script.src = request.href;
             document.head.appendChild(script);
         })();
     }
     let ShowAllBangumi = localStorage.ShowAllBangumi !== "false";
     let today = new Date();
+    // 索引和当季数据共用同一小时的缓存键，历史归档保持固定 URL。
+    const refreshKey = today.toISOString().slice(0, 13).replace(/[-T]/g, '');
     let day = today.getDay();
     let trs = [];
     let panel = document.querySelector(".jmd");
